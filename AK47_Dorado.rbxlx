@@ -1,0 +1,235 @@
+<roblox version="4">
+<Item class="Workspace" referent="RBX0"><Properties><string name="Name">Workspace</string></Properties>
+<Item class="Model" referent="RBX1"><Properties><string name="Name">AK47_Dorado</string></Properties>
+<Item class="Part" referent="RBX2"><Properties>
+<string name="Name">Culata_Superior</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>-1.458</X><Y>6.018</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4285546538</Color3uint8><token name="Material">512</token><float name="Reflectance">0.0</float>
+<Vector3 name="size"><X>1.032</X><Y>0.228</Y><Z>0.18</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="WedgePart" referent="RBX3"><Properties>
+<string name="Name">Culata_Cuna</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>-1.458</X><Y>5.808</Y><Z>0</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>-1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4285546538</Color3uint8><token name="Material">512</token><float name="Reflectance">0.0</float>
+<Vector3 name="size"><X>0.18</X><Y>0.198</Y><Z>1.032</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+</Properties></Item>
+<Item class="Part" referent="RBX4"><Properties>
+<string name="Name">Culata_Placa</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>-1.989</X><Y>5.91</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.05</X><Y>0.42</Y><Z>0.192</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX5"><Properties>
+<string name="Name">Culata_Anilla</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>-1.686</X><Y>5.742</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.072</X><Y>0.06</Y><Z>0.072</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX6"><Properties>
+<string name="Name">Receptor</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>-0.324</X><Y>6.054</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>1.26</X><Y>0.252</Y><Z>0.228</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX7"><Properties>
+<string name="Name">Tapa_Receptor</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>-0.258</X><Y>6.204</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>1.32</X><Y>0.12</Y><Z>0.192</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX8"><Properties>
+<string name="Name">Base_Mira_Trasera</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>0.24</X><Y>6.294</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.324</X><Y>0.084</Y><Z>0.132</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX9"><Properties>
+<string name="Name">Mira_Trasera</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>0.222</X><Y>6.324</Y><Z>0</Z><R00>0.99027</R00><R01>0.13917</R01><R02>0</R02><R10>-0.13917</R10><R11>0.99027</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.264</X><Y>0.05</Y><Z>0.096</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX10"><Properties>
+<string name="Name">Seguro_Palanca</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>-0.546</X><Y>6.051</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.552</X><Y>0.05</Y><Z>0.24</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX11"><Properties>
+<string name="Name">Pasador_1</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>-0.714</X><Y>6.018</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.05</X><Y>0.06</Y><Z>0.252</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX12"><Properties>
+<string name="Name">Pasador_2</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>-0.198</X><Y>5.994</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.05</X><Y>0.06</Y><Z>0.252</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX13"><Properties>
+<string name="Name">Guardamano_Superior</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>0.729</X><Y>6.219</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4284232744</Color3uint8><token name="Material">512</token><float name="Reflectance">0.0</float>
+<Vector3 name="size"><X>0.618</X><Y>0.15</Y><Z>0.18</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX14"><Properties>
+<string name="Name">Guardamano_Inferior</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>0.666</X><Y>6.06</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4286597680</Color3uint8><token name="Material">512</token><float name="Reflectance">0.0</float>
+<Vector3 name="size"><X>0.744</X><Y>0.168</Y><Z>0.216</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX15"><Properties>
+<string name="Name">Empunadura</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>-0.792</X><Y>5.7</Y><Z>0</Z><R00>0.95782</R00><R01>0.28736</R01><R02>0</R02><R10>-0.28736</R10><R11>0.95782</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4285020712</Color3uint8><token name="Material">512</token><float name="Reflectance">0.0</float>
+<Vector3 name="size"><X>0.192</X><Y>0.468</Y><Z>0.144</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX16"><Properties>
+<string name="Name">Guardamonte_Base</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>-0.486</X><Y>5.823</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.312</X><Y>0.05</Y><Z>0.144</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX17"><Properties>
+<string name="Name">Guardamonte_Frente</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>-0.348</X><Y>5.874</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.05</X><Y>0.132</Y><Z>0.144</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX18"><Properties>
+<string name="Name">Guardamonte_Atras</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>-0.627</X><Y>5.868</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.05</X><Y>0.12</Y><Z>0.144</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX19"><Properties>
+<string name="Name">Gatillo</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>-0.519</X><Y>5.877</Y><Z>0</Z><R00>0.98481</R00><R01>-0.17365</R01><R02>0</R02><R10>0.17365</R10><R11>0.98481</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.05</X><Y>0.09</Y><Z>0.05</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX20"><Properties>
+<string name="Name">Cargador_1</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>-0.087</X><Y>5.844</Y><Z>0</Z><R00>-0.97014</R00><R01>0.24254</R01><R02>0</R02><R10>-0.24254</R10><R11>-0.97014</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.3</X><Y>0.22117</Y><Z>0.168</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX21"><Properties>
+<string name="Name">Cargador_2</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>-0.033</X><Y>5.679</Y><Z>0</Z><R00>-0.92609</R00><R01>0.3773</R01><R02>0</R02><R10>-0.3773</R10><R11>-0.92609</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.3</X><Y>0.22293</Y><Z>0.168</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX22"><Properties>
+<string name="Name">Cargador_3</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>0.051</X><Y>5.517</Y><Z>0</Z><R00>-0.84623</R00><R01>0.53281</R01><R02>0</R02><R10>-0.53281</R10><R11>-0.84623</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.3</X><Y>0.23944</Y><Z>0.168</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX23"><Properties>
+<string name="Name">Cargador_4</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>0.159</X><Y>5.37</Y><Z>0</Z><R00>-0.75682</R00><R01>0.65362</R01><R02>0</R02><R10>-0.65362</R10><R11>-0.75682</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.3</X><Y>0.22241</Y><Z>0.168</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX24"><Properties>
+<string name="Name">Cargador_5</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>0.267</X><Y>5.262</Y><Z>0</Z><R00>-0.63571</R00><R01>0.77193</R01><R02>0</R02><R10>-0.77193</R10><R11>-0.63571</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.3</X><Y>0.18014</Y><Z>0.168</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX25"><Properties>
+<string name="Name">Bloque_Gas</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>1.224</X><Y>6.147</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.372</X><Y>0.21</Y><Z>0.168</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX26"><Properties>
+<string name="Name">Tubo_Gas</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>1.23</X><Y>6.204</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.384</X><Y>0.084</Y><Z>0.084</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">2</token>
+</Properties></Item>
+<Item class="Part" referent="RBX27"><Properties>
+<string name="Name">Canon</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>1.518</X><Y>6.06</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.96</X><Y>0.078</Y><Z>0.078</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">2</token>
+</Properties></Item>
+<Item class="Part" referent="RBX28"><Properties>
+<string name="Name">Base_Mira_Delantera</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>1.818</X><Y>6.114</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.216</X><Y>0.132</Y><Z>0.108</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX29"><Properties>
+<string name="Name">Mira_Delantera</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>1.824</X><Y>6.24</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.132</X><Y>0.144</Y><Z>0.072</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">1</token>
+</Properties></Item>
+<Item class="Part" referent="RBX30"><Properties>
+<string name="Name">Boca_Canon</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool>
+<CoordinateFrame name="CFrame"><X>1.956</X><Y>6.06</Y><Z>0</Z><R00>1.0</R00><R01>-0.0</R01><R02>0</R02><R10>0.0</R10><R11>1.0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Color3uint8 name="Color3uint8">4292785214</Color3uint8><token name="Material">1088</token><float name="Reflectance">0.35</float>
+<Vector3 name="size"><X>0.132</X><Y>0.102</Y><Z>0.102</Z></Vector3>
+<token name="TopSurface">0</token><token name="BottomSurface">0</token>
+<token name="shape">2</token>
+</Properties></Item>
+</Item></Item></roblox>
