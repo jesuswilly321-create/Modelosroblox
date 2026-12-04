@@ -1,0 +1,1182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+<Meta name="ExplicitAutoJoints">true</Meta>
+<External>null</External>
+<External>nil</External>
+<Item class="Workspace" referent="RBX0"><Properties><string name="Name">Workspace</string></Properties><Item class="Part" referent="RBX1"><Properties><string name="Name">Baseplate</string><bool name="Anchored">true</bool><Vector3 name="size"><X>512.0</X><Y>20.0</Y><Z>512.0</Z></Vector3><CoordinateFrame name="CFrame"><X>0.0</X><Y>-10.0</Y><Z>0.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4284702562</Color3uint8><token name="TopSurface">0</token><token name="BottomSurface">0</token></Properties></Item><Item class="Part" referent="RBX2"><Properties><string name="Name">BloqueMusica</string><bool name="Anchored">true</bool><Vector3 name="size"><X>5.0</X><Y>5.0</Y><Z>5.0</Z></Vector3><CoordinateFrame name="CFrame"><X>0.0</X><Y>2.5</Y><Z>-20.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4280821805</Color3uint8><token name="TopSurface">0</token><token name="BottomSurface">0</token></Properties></Item><Item class="SpawnLocation" referent="RBX3"><Properties><string name="Name">SpawnLocation</string><bool name="Anchored">true</bool><Vector3 name="size"><X>12.0</X><Y>1.0</Y><Z>12.0</Z></Vector3><CoordinateFrame name="CFrame"><X>0.0</X><Y>0.5</Y><Z>0.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><token name="TopSurface">0</token><token name="BottomSurface">0</token></Properties></Item></Item>
+<Item class="Lighting" referent="RBX4"><Properties><string name="Name">Lighting</string></Properties></Item>
+<Item class="ReplicatedStorage" referent="RBX5"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX6"><Properties><string name="Name">MusicRemotes</string></Properties><Item class="RemoteEvent" referent="RBX7"><Properties><string name="Name">MusicAction</string></Properties></Item><Item class="RemoteEvent" referent="RBX8"><Properties><string name="Name">MusicState</string></Properties></Item></Item><Item class="ModuleScript" referent="RBX9"><Properties><string name="Name">MusicData</string><ProtectedString name="Source"><![CDATA[--[[
+  MusicData: aqui agregas tus canciones por album.
+
+  Cada cancion se escribe asi (una por linea, con coma al final):
+      { Name = "Nombre de la cancion", Artist = "Artista", Id = 1234567890 },
+
+  - Id es el ID del audio (solo el numero).
+  - Si dejas Name = "" el sistema toma solo el nombre del audio.
+  - El album "Principal" NO necesitas llenarlo: muestra TODAS las canciones de
+    Reggaeton, Rap, Corridos y de cualquier album que agregues.
+  - De Principal tambien sale la musica automatica (al azar) cuando nadie
+    agrego nada a la fila.
+  - Los albumes deben llamarse IGUAL que el texto del boton en "Tu biblioteca"
+    (Biblioteca > Albumes > Btn... > Nombre). Para un album nuevo: duplica un boton,
+    cambia su Nombre.Text y agrega aqui otro bloque con ese mismo nombre.
+  - Los audios deben ser tuyos o publicos de Roblox, si no, no cargan.
+--]]
+
+local Data = {}
+
+Data.MainAlbum = "Principal"
+
+Data.Albums = {
+	{
+		Name = "Principal",
+		Songs = {},
+	},
+	{
+		Name = "Reggaeton",
+		Songs = {
+			-- { Name = "Nombre", Artist = "Artista", Id = 0 },
+		},
+	},
+	{
+		Name = "Rap",
+		Songs = {
+			-- { Name = "Nombre", Artist = "Artista", Id = 0 },
+		},
+	},
+	{
+		Name = "Corridos",
+		Songs = {
+			{ Name = "", Artist = "", Id = 134165121841023 },
+		},
+	},
+}
+
+return Data
+]]></ProtectedString></Properties></Item></Item>
+<Item class="ServerScriptService" referent="RBX10"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX11"><Properties><string name="Name">MusicServer</string><ProtectedString name="Source"><![CDATA[-- MusicServer: sistema de musica GLOBAL (todos oyen lo mismo al mismo tiempo)
+-- Va en ServerScriptService. No necesitas tocar nada aqui.
+-- Las canciones se agregan en el ModuleScript "MusicData" (ReplicatedStorage).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local MarketplaceService = game:GetService("MarketplaceService")
+local SoundService = game:GetService("SoundService")
+local DataStoreService = game:GetService("DataStoreService")
+
+-- AJUSTES
+local MAX_QUEUE = 30          -- maximo de canciones en la fila
+local MAX_PER_PLAYER = 3      -- maximo de canciones por jugador en la fila
+local MAX_DURATION = 600      -- duracion maxima (segundos) para canciones pedidas por ID
+local ADD_COOLDOWN = 2        -- segundos entre canciones agregadas por el mismo jugador
+local MAX_LIKES = 200         -- maximo de "me gusta" por jugador
+local LEAD_IN = 4             -- segundos de espera para que todos alcancen a cargar la cancion
+local END_GAP = 1             -- segundos extra al final para que nadie se quede sin escuchar el final
+local SKIP_FRACTION = 1 / 3   -- fraccion de jugadores que se necesita para saltar (15 jugadores = 5 votos)
+
+local Remotes = ReplicatedStorage:WaitForChild("MusicRemotes")
+local ActionEvent = Remotes:WaitForChild("MusicAction")
+local StateEvent = Remotes:WaitForChild("MusicState")
+local MusicData = require(ReplicatedStorage:WaitForChild("MusicData"))
+
+local likesStore = nil
+pcall(function()
+	likesStore = DataStoreService:GetDataStore("MusicaGlobalLikes_v1")
+end)
+
+-- ESTADO
+local current = nil      -- cancion que suena ahora
+local queue = {}         -- fila
+local skipVotes = {}     -- [userId] = true
+local advancing = false
+local lastAutoId = nil
+local likes = {}         -- [player] = { {Id, Name, Artist}, ... }
+local rate = {}          -- anti spam de remotes
+local lastAdd = {}       -- cooldown de agregar canciones
+local durCache = {}      -- [id] = duracion ya medida
+
+-- UTILIDADES
+local function cleanText(v, max)
+	if type(v) ~= "string" then
+		return "Desconocido"
+	end
+	local s = string.sub(v, 1, max)
+	if s == "" then
+		return "Desconocido"
+	end
+	return s
+end
+
+local function findInData(id)
+	for _, album in ipairs(MusicData.Albums) do
+		for _, s in ipairs(album.Songs) do
+			if tonumber(s.Id) == id then
+				return s
+			end
+		end
+	end
+	return nil
+end
+
+local function getInfo(id)
+	local ok, info = pcall(function()
+		return MarketplaceService:GetProductInfo(id, Enum.InfoType.Asset)
+	end)
+	if ok and info and info.AssetTypeId == 3 then
+		local creator = "Desconocido"
+		if info.Creator and info.Creator.Name then
+			creator = tostring(info.Creator.Name)
+		end
+		return cleanText(info.Name, 60), cleanText(creator, 40)
+	end
+	return nil, nil
+end
+
+local function getDuration(id)
+	if durCache[id] then
+		return durCache[id]
+	end
+	local s = Instance.new("Sound")
+	s.SoundId = "rbxassetid://" .. tostring(id)
+	s.Volume = 0
+	s.Parent = SoundService
+	local t0 = os.clock()
+	while (not s.IsLoaded) and (os.clock() - t0 < 10) do
+		task.wait(0.1)
+	end
+	local len = 0
+	if s.IsLoaded then
+		len = s.TimeLength
+	end
+	s:Destroy()
+	if len >= 1 then
+		durCache[id] = len
+	end
+	return len
+end
+
+local function countVotes()
+	local n = 0
+	for uid, _ in pairs(skipVotes) do
+		if Players:GetPlayerByUserId(uid) then
+			n = n + 1
+		end
+	end
+	return n
+end
+
+local function needed()
+	return math.max(1, math.ceil(#Players:GetPlayers() * SKIP_FRACTION))
+end
+
+local function snapshot()
+	local q = {}
+	for i, s in ipairs(queue) do
+		q[i] = { Name = s.Name, Artist = s.Artist, Id = s.Id, By = s.By, ByUserId = s.ByUserId or 0, Duration = s.Duration }
+	end
+	local c = nil
+	if current then
+		c = {
+			Name = current.Name,
+			Artist = current.Artist,
+			Id = current.Id,
+			By = current.By,
+			ByUserId = current.ByUserId or 0,
+			Duration = current.Duration,
+			StartTime = current.StartTime,
+		}
+	end
+	local voters = {}
+	for uid, _ in pairs(skipVotes) do
+		if Players:GetPlayerByUserId(uid) then
+			table.insert(voters, uid)
+		end
+	end
+	return { Current = c, Queue = q, Votes = countVotes(), Needed = needed(), Voters = voters }
+end
+
+local function broadcast()
+	StateEvent:FireAllClients("State", snapshot())
+end
+
+local function notice(player, text)
+	StateEvent:FireClient(player, "Notice", text)
+end
+
+local function pickAuto()
+	-- Principal = todas las canciones de todos los albumes
+	local pool = {}
+	local seen = {}
+	for _, album in ipairs(MusicData.Albums) do
+		for _, song in ipairs(album.Songs) do
+			local id = tonumber(song.Id)
+			if id and not seen[id] then
+				seen[id] = true
+				table.insert(pool, song)
+			end
+		end
+	end
+	if #pool == 0 then
+		return nil
+	end
+	local pick = pool[math.random(1, #pool)]
+	if #pool > 1 then
+		local tries = 0
+		while tonumber(pick.Id) == lastAutoId and tries < 5 do
+			pick = pool[math.random(1, #pool)]
+			tries = tries + 1
+		end
+	end
+	lastAutoId = tonumber(pick.Id)
+	return {
+		Name = cleanText(pick.Name, 60),
+		Artist = cleanText(pick.Artist, 40),
+		Id = tonumber(pick.Id),
+		By = "Automatica",
+		ByUserId = 0,
+	}
+end
+
+-- Nombres automaticos: si una cancion tiene Name = "" se toma el nombre del audio
+local namesReady = false
+local resolvedList = {}
+
+local function resolveNames()
+	for _, album in ipairs(MusicData.Albums) do
+		for _, song in ipairs(album.Songs) do
+			if song.Name == nil or song.Name == "" then
+				local n, a = getInfo(tonumber(song.Id))
+				song.Name = n or ("Cancion " .. tostring(song.Id))
+				if song.Artist == nil or song.Artist == "" then
+					song.Artist = a or "Desconocido"
+				end
+				table.insert(resolvedList, { Id = tonumber(song.Id), Name = song.Name, Artist = song.Artist })
+			end
+		end
+	end
+	namesReady = true
+	if #resolvedList > 0 then
+		StateEvent:FireAllClients("Names", resolvedList)
+	end
+end
+
+local function uniqueSongCount()
+	local seen = {}
+	local n = 0
+	for _, album in ipairs(MusicData.Albums) do
+		for _, song in ipairs(album.Songs) do
+			local id = tonumber(song.Id)
+			if id and not seen[id] then
+				seen[id] = true
+				n = n + 1
+			end
+		end
+	end
+	return n
+end
+
+-- REPRODUCCION
+local function playNext()
+	if advancing then
+		return
+	end
+	advancing = true
+	current = nil
+	skipVotes = {}
+	local chosen = nil
+	for _ = 1, 6 do
+		local cand = table.remove(queue, 1)
+		if not cand then
+			cand = pickAuto()
+		end
+		if not cand then
+			break
+		end
+		local len = cand.Duration
+		if not len then
+			len = getDuration(cand.Id)
+		end
+		if len and len >= 1 then
+			cand.Duration = len
+			chosen = cand
+			break
+		else
+			warn("[Musica] No se pudo cargar el audio " .. tostring(cand.Id) .. " (privado o no existe)")
+		end
+	end
+	if chosen then
+		chosen.StartTime = workspace:GetServerTimeNow() + LEAD_IN
+		current = chosen
+		print("[Musica] Sonando: " .. tostring(chosen.Name) .. " (" .. tostring(chosen.Id) .. ") - " .. tostring(math.floor(chosen.Duration)) .. "s")
+	end
+	advancing = false
+	broadcast()
+end
+
+local function checkSkip()
+	if current and countVotes() >= needed() then
+		playNext()
+	else
+		broadcast()
+	end
+end
+
+local function addToQueue(player, id)
+	local now = os.clock()
+	if lastAdd[player] and now - lastAdd[player] < ADD_COOLDOWN then
+		notice(player, "Espera un momento...")
+		return
+	end
+	lastAdd[player] = now
+
+	if #queue >= MAX_QUEUE then
+		notice(player, "La fila esta llena")
+		return
+	end
+	local mine = 0
+	for _, s in ipairs(queue) do
+		if s.ByUserId == player.UserId then
+			mine = mine + 1
+		end
+		if s.Id == id then
+			notice(player, "Esa cancion ya esta en la fila")
+			return
+		end
+	end
+	if mine >= MAX_PER_PLAYER then
+		notice(player, "Maximo " .. tostring(MAX_PER_PLAYER) .. " canciones tuyas en la fila")
+		return
+	end
+
+	local name, artist
+	local known = findInData(id)
+	if known then
+		name = cleanText(known.Name, 60)
+		artist = cleanText(known.Artist, 40)
+	else
+		name, artist = getInfo(id)
+		if not name then
+			notice(player, "ID invalido o no es un audio")
+			return
+		end
+	end
+
+	local len = getDuration(id)
+	if len < 1 then
+		notice(player, "No se pudo cargar (audio privado?)")
+		return
+	end
+	if (not known) and len > MAX_DURATION then
+		notice(player, "Cancion muy larga")
+		return
+	end
+	if #queue >= MAX_QUEUE then
+		return
+	end
+
+	table.insert(queue, {
+		Name = name,
+		Artist = artist,
+		Id = id,
+		Duration = len,
+		By = player.Name,
+		ByUserId = player.UserId,
+	})
+	notice(player, "Agregada a la fila")
+	broadcast()
+end
+
+-- ME GUSTA
+local function sendLikes(player)
+	StateEvent:FireClient(player, "Likes", likes[player] or {})
+end
+
+local function loadLikes(player)
+	local list = {}
+	if likesStore then
+		local ok, data = pcall(function()
+			return likesStore:GetAsync("u_" .. tostring(player.UserId))
+		end)
+		if ok and type(data) == "table" then
+			for _, s in ipairs(data) do
+				if type(s) == "table" and tonumber(s.Id) then
+					table.insert(list, {
+						Id = tonumber(s.Id),
+						Name = cleanText(s.Name, 60),
+						Artist = cleanText(s.Artist, 40),
+					})
+				end
+			end
+		end
+	end
+	if player.Parent then
+		likes[player] = list
+		sendLikes(player)
+	end
+end
+
+local function saveLikes(player)
+	local list = likes[player]
+	if likesStore and list then
+		pcall(function()
+			likesStore:SetAsync("u_" .. tostring(player.UserId), list)
+		end)
+	end
+end
+
+local function toggleLike(player, id, name, artist)
+	local list = likes[player]
+	if not list then
+		return
+	end
+	for i, s in ipairs(list) do
+		if s.Id == id then
+			table.remove(list, i)
+			sendLikes(player)
+			return
+		end
+	end
+	if #list >= MAX_LIKES then
+		notice(player, "Ya tienes muchos me gusta")
+		return
+	end
+	local known = findInData(id)
+	if known then
+		name = known.Name
+		artist = known.Artist
+	elseif current and current.Id == id then
+		name = current.Name
+		artist = current.Artist
+	end
+	table.insert(list, { Id = id, Name = cleanText(name, 60), Artist = cleanText(artist, 40) })
+	sendLikes(player)
+end
+
+-- EVENTOS DEL CLIENTE
+ActionEvent.OnServerEvent:Connect(function(player, action, a, b, c)
+	if type(action) ~= "string" then
+		return
+	end
+	local now = os.clock()
+	if rate[player] and now - rate[player] < 0.15 then
+		return
+	end
+	rate[player] = now
+
+	if action == "RequestState" then
+		StateEvent:FireClient(player, "State", snapshot())
+		if namesReady and #resolvedList > 0 then
+			StateEvent:FireClient(player, "Names", resolvedList)
+		end
+		sendLikes(player)
+	elseif action == "Add" then
+		local id = tonumber(a)
+		if not id or id < 1 or id ~= math.floor(id) or id > 1e15 then
+			return
+		end
+		task.spawn(addToQueue, player, id)
+	elseif action == "Skip" then
+		if current and not advancing then
+			if #queue == 0 and uniqueSongCount() <= 1 then
+				notice(player, "No hay otra cancion para saltar, agrega una")
+			elseif skipVotes[player.UserId] then
+				notice(player, "Ya votaste para saltar")
+			else
+				skipVotes[player.UserId] = true
+				checkSkip()
+			end
+		end
+	elseif action == "Like" then
+		local id = tonumber(a)
+		if not id or id < 1 or id ~= math.floor(id) then
+			return
+		end
+		toggleLike(player, id, b, c)
+	end
+end)
+
+Players.PlayerAdded:Connect(function(player)
+	task.spawn(loadLikes, player)
+	task.defer(broadcast)
+end)
+
+for _, p in ipairs(Players:GetPlayers()) do
+	task.spawn(loadLikes, p)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	skipVotes[player.UserId] = nil
+	saveLikes(player)
+	likes[player] = nil
+	rate[player] = nil
+	lastAdd[player] = nil
+	task.defer(checkSkip)
+end)
+
+game:BindToClose(function()
+	for _, p in ipairs(Players:GetPlayers()) do
+		saveLikes(p)
+	end
+end)
+
+-- CICLO PRINCIPAL
+task.spawn(function()
+	resolveNames()
+	local nextTry = 0
+	while true do
+		task.wait(0.5)
+		local now = workspace:GetServerTimeNow()
+		if current then
+			if now >= current.StartTime + current.Duration + END_GAP then
+				playNext()
+			end
+		elseif #queue > 0 or now >= nextTry then
+			playNext()
+			if not current then
+				nextTry = workspace:GetServerTimeNow() + 5
+			end
+		end
+	end
+end)
+]]></ProtectedString></Properties></Item></Item>
+<Item class="StarterGui" referent="RBX12"><Properties><string name="Name">StarterGui</string></Properties><Item class="ScreenGui" referent="RBX13"><Properties><string name="Name">SystemHacienda</string><bool name="ResetOnSpawn">false</bool><token name="ZIndexBehavior">1</token><int name="DisplayOrder">5</int></Properties><Item class="Frame" referent="RBX14"><Properties><string name="Name">Frame1</string><UDim2 name="Position"><XS>0.5</XS><XO>0</XO><YS>0.5</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>570</XO><YS>0.0</YS><YO>260</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.047058823529411764</R><G>0.047058823529411764</G><B>0.047058823529411764</B></Color3><float name="BackgroundTransparency">0.0</float><Vector2 name="AnchorPoint"><X>0.5</X><Y>0.5</Y></Vector2></Properties><Item class="UICorner" referent="RBX15"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>14</O></UDim></Properties></Item><Item class="UIScale" referent="RBX16"><Properties><string name="Name">UIScale</string><float name="Scale">1.1</float></Properties></Item><Item class="Frame" referent="RBX17"><Properties><string name="Name">Biblioteca</string><UDim2 name="Position"><XS>0.0</XS><XO>9</XO><YS>0.0</YS><YO>8</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>120</XO><YS>0.0</YS><YO>194</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.0784313725490196</R><G>0.0784313725490196</G><B>0.0784313725490196</B></Color3><float name="BackgroundTransparency">0.0</float></Properties><Item class="UICorner" referent="RBX18"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>8</O></UDim></Properties></Item><Item class="Frame" referent="RBX19"><Properties><string name="Name">Header</string><UDim2 name="Position"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>0</XO><YS>0.0</YS><YO>24</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><float name="BackgroundTransparency">1.0</float></Properties><Item class="ImageLabel" referent="RBX20"><Properties><string name="Name">IconoAudifonos</string><UDim2 name="Position"><XS>0.0</XS><XO>6</XO><YS>0.0</YS><YO>5</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>14</XO><YS>0.0</YS><YO>14</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><float name="BackgroundTransparency">1.0</float><token name="ScaleType">3</token></Properties></Item><Item class="TextLabel" referent="RBX21"><Properties><string name="Name">Titulo</string><UDim2 name="Position"><XS>0.0</XS><XO>26</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-26</XO><YS>1.0</YS><YO>0</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">Tu biblioteca</string><float name="TextSize">11.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">18</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token></Properties></Item></Item><Item class="TextButton" referent="RBX22"><Properties><string name="Name">BtnMeGusta</string><UDim2 name="Position"><XS>0.0</XS><XO>4</XO><YS>0.0</YS><YO>26</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-8</XO><YS>0.0</YS><YO>34</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.1568627450980392</R><G>0.1568627450980392</G><B>0.1568627450980392</B></Color3><float name="BackgroundTransparency">0.0</float><string name="Text"></string><float name="TextSize">12.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">19</token><bool name="AutoButtonColor">true</bool></Properties><Item class="UICorner" referent="RBX23"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>6</O></UDim></Properties></Item><Item class="ImageLabel" referent="RBX24"><Properties><string name="Name">Portada</string><UDim2 name="Position"><XS>0.0</XS><XO>4</XO><YS>0.0</YS><YO>4</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>26</XO><YS>0.0</YS><YO>26</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><float name="BackgroundTransparency">0.0</float><token name="ScaleType">3</token></Properties><Item class="UICorner" referent="RBX25"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>5</O></UDim></Properties></Item><Item class="UIGradient" referent="RBX26"><Properties><string name="Name">UIGradient</string><ColorSequence name="Color">0.0 0.5882352941176471 0.43137254901960786 1.0 0 1.0 0.35294117647058826 0.19607843137254902 0.8235294117647058 0 </ColorSequence><float name="Rotation">45.0</float></Properties></Item></Item><Item class="TextLabel" referent="RBX27"><Properties><string name="Name">Titulo</string><UDim2 name="Position"><XS>0.0</XS><XO>36</XO><YS>0.0</YS><YO>3</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-40</XO><YS>0.0</YS><YO>15</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">Tus me gusta</string><float name="TextSize">11.0</float><Color3 name="TextColor3"><R>0.11764705882352941</R><G>0.8431372549019608</G><B>0.3764705882352941</B></Color3><token name="Font">18</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token></Properties></Item><Item class="TextLabel" referent="RBX28"><Properties><string name="Name">Cantidad</string><UDim2 name="Position"><XS>0.0</XS><XO>36</XO><YS>0.0</YS><YO>18</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-40</XO><YS>0.0</YS><YO>12</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">0 Canciones</string><float name="TextSize">9.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">18</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token></Properties></Item></Item><Item class="ScrollingFrame" referent="RBX29"><Properties><string name="Name">Albumes</string><UDim2 name="Position"><XS>0.0</XS><XO>4</XO><YS>0.0</YS><YO>64</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-8</XO><YS>1.0</YS><YO>-68</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><int name="ScrollBarThickness">2</int><Color3 name="ScrollBarImageColor3"><R>0.5882352941176471</R><G>0.5882352941176471</G><B>0.5882352941176471</B></Color3><token name="AutomaticCanvasSize">2</token><UDim2 name="CanvasSize"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>0</YO></UDim2><token name="ScrollingDirection">2</token></Properties><Item class="UIListLayout" referent="RBX30"><Properties><string name="Name">UIListLayout</string><UDim name="Padding"><S>0.0</S><O>3</O></UDim><token name="SortOrder">2</token><token name="FillDirection">1</token></Properties></Item><Item class="TextButton" referent="RBX31"><Properties><string name="Name">BtnPrincipal</string><UDim2 name="Position"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-4</XO><YS>0.0</YS><YO>28</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.1568627450980392</R><G>0.1568627450980392</G><B>0.1568627450980392</B></Color3><float name="BackgroundTransparency">0.0</float><string name="Text"></string><float name="TextSize">12.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">19</token><bool name="AutoButtonColor">true</bool><int name="LayoutOrder">1</int></Properties><Item class="UICorner" referent="RBX32"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>6</O></UDim></Properties></Item><Item class="ImageLabel" referent="RBX33"><Properties><string name="Name">Portada</string><UDim2 name="Position"><XS>0.0</XS><XO>3</XO><YS>0.0</YS><YO>3</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>22</XO><YS>0.0</YS><YO>22</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.3333333333333333</R><G>0.3333333333333333</G><B>0.3333333333333333</B></Color3><float name="BackgroundTransparency">0.0</float><token name="ScaleType">3</token></Properties><Item class="UICorner" referent="RBX34"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>5</O></UDim></Properties></Item></Item><Item class="TextLabel" referent="RBX35"><Properties><string name="Name">Nombre</string><UDim2 name="Position"><XS>0.0</XS><XO>31</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-35</XO><YS>1.0</YS><YO>0</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">Principal</string><float name="TextSize">12.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">19</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token></Properties></Item></Item><Item class="TextButton" referent="RBX36"><Properties><string name="Name">BtnReggaeton</string><UDim2 name="Position"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-4</XO><YS>0.0</YS><YO>28</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.1568627450980392</R><G>0.1568627450980392</G><B>0.1568627450980392</B></Color3><float name="BackgroundTransparency">0.0</float><string name="Text"></string><float name="TextSize">12.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">19</token><bool name="AutoButtonColor">true</bool><int name="LayoutOrder">2</int></Properties><Item class="UICorner" referent="RBX37"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>6</O></UDim></Properties></Item><Item class="ImageLabel" referent="RBX38"><Properties><string name="Name">Portada</string><UDim2 name="Position"><XS>0.0</XS><XO>3</XO><YS>0.0</YS><YO>3</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>22</XO><YS>0.0</YS><YO>22</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.3333333333333333</R><G>0.3333333333333333</G><B>0.3333333333333333</B></Color3><float name="BackgroundTransparency">0.0</float><token name="ScaleType">3</token></Properties><Item class="UICorner" referent="RBX39"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>5</O></UDim></Properties></Item></Item><Item class="TextLabel" referent="RBX40"><Properties><string name="Name">Nombre</string><UDim2 name="Position"><XS>0.0</XS><XO>31</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-35</XO><YS>1.0</YS><YO>0</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">Reggaeton</string><float name="TextSize">12.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">19</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token></Properties></Item></Item><Item class="TextButton" referent="RBX41"><Properties><string name="Name">BtnRap</string><UDim2 name="Position"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-4</XO><YS>0.0</YS><YO>28</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.1568627450980392</R><G>0.1568627450980392</G><B>0.1568627450980392</B></Color3><float name="BackgroundTransparency">0.0</float><string name="Text"></string><float name="TextSize">12.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">19</token><bool name="AutoButtonColor">true</bool><int name="LayoutOrder">3</int></Properties><Item class="UICorner" referent="RBX42"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>6</O></UDim></Properties></Item><Item class="ImageLabel" referent="RBX43"><Properties><string name="Name">Portada</string><UDim2 name="Position"><XS>0.0</XS><XO>3</XO><YS>0.0</YS><YO>3</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>22</XO><YS>0.0</YS><YO>22</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.3333333333333333</R><G>0.3333333333333333</G><B>0.3333333333333333</B></Color3><float name="BackgroundTransparency">0.0</float><token name="ScaleType">3</token></Properties><Item class="UICorner" referent="RBX44"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>5</O></UDim></Properties></Item></Item><Item class="TextLabel" referent="RBX45"><Properties><string name="Name">Nombre</string><UDim2 name="Position"><XS>0.0</XS><XO>31</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-35</XO><YS>1.0</YS><YO>0</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">Rap</string><float name="TextSize">12.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">19</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token></Properties></Item></Item><Item class="TextButton" referent="RBX46"><Properties><string name="Name">BtnCorridos</string><UDim2 name="Position"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-4</XO><YS>0.0</YS><YO>28</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.1568627450980392</R><G>0.1568627450980392</G><B>0.1568627450980392</B></Color3><float name="BackgroundTransparency">0.0</float><string name="Text"></string><float name="TextSize">12.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">19</token><bool name="AutoButtonColor">true</bool><int name="LayoutOrder">4</int></Properties><Item class="UICorner" referent="RBX47"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>6</O></UDim></Properties></Item><Item class="ImageLabel" referent="RBX48"><Properties><string name="Name">Portada</string><UDim2 name="Position"><XS>0.0</XS><XO>3</XO><YS>0.0</YS><YO>3</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>22</XO><YS>0.0</YS><YO>22</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.3333333333333333</R><G>0.3333333333333333</G><B>0.3333333333333333</B></Color3><float name="BackgroundTransparency">0.0</float><token name="ScaleType">3</token></Properties><Item class="UICorner" referent="RBX49"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>5</O></UDim></Properties></Item></Item><Item class="TextLabel" referent="RBX50"><Properties><string name="Name">Nombre</string><UDim2 name="Position"><XS>0.0</XS><XO>31</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-35</XO><YS>1.0</YS><YO>0</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">Corridos</string><float name="TextSize">12.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">19</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token></Properties></Item></Item></Item></Item><Item class="Frame" referent="RBX51"><Properties><string name="Name">Catalogo</string><UDim2 name="Position"><XS>0.0</XS><XO>135</XO><YS>0.0</YS><YO>16</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>254</XO><YS>0.0</YS><YO>193</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><float name="BackgroundTransparency">0.0</float></Properties><Item class="UICorner" referent="RBX52"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>10</O></UDim></Properties></Item><Item class="UIGradient" referent="RBX53"><Properties><string name="Name">UIGradient</string><ColorSequence name="Color">0.0 0.34509803921568627 0.20392156862745098 0.6274509803921569 0 0.7 0.09411764705882353 0.054901960784313725 0.1803921568627451 0 1.0 0.0392156862745098 0.0392156862745098 0.0392156862745098 0 </ColorSequence><float name="Rotation">90.0</float></Properties></Item><Item class="ImageButton" referent="RBX54"><Properties><string name="Name">BtnMenu</string><UDim2 name="Position"><XS>0.0</XS><XO>12</XO><YS>0.0</YS><YO>10</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>36</XO><YS>0.0</YS><YO>36</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><float name="BackgroundTransparency">0.0</float><token name="ScaleType">3</token></Properties><Item class="UICorner" referent="RBX55"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>8</O></UDim></Properties></Item><Item class="UIGradient" referent="RBX56"><Properties><string name="Name">UIGradient</string><ColorSequence name="Color">0.0 0.6666666666666666 0.5490196078431373 1.0 0 1.0 0.39215686274509803 0.23529411764705882 0.8627450980392157 0 </ColorSequence><float name="Rotation">45.0</float></Properties></Item></Item><Item class="TextLabel" referent="RBX57"><Properties><string name="Name">Subtitulo</string><UDim2 name="Position"><XS>0.0</XS><XO>56</XO><YS>0.0</YS><YO>6</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>100</XO><YS>0.0</YS><YO>12</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">Playlist</string><float name="TextSize">10.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">18</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token></Properties></Item><Item class="TextLabel" referent="RBX58"><Properties><string name="Name">Titulo</string><UDim2 name="Position"><XS>0.0</XS><XO>56</XO><YS>0.0</YS><YO>16</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>132</XO><YS>0.0</YS><YO>26</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">CATALOG</string><float name="TextSize">20.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">18</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token></Properties></Item><Item class="TextLabel" referent="RBX59"><Properties><string name="Name">Aviso</string><UDim2 name="Position"><XS>0.0</XS><XO>172</XO><YS>0.0</YS><YO>6</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>76</XO><YS>0.0</YS><YO>40</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text"></string><float name="TextSize">10.0</float><Color3 name="TextColor3"><R>1.0</R><G>0.8392156862745098</G><B>0.4</B></Color3><token name="Font">18</token><token name="TextXAlignment">1</token><token name="TextYAlignment">1</token><bool name="TextWrapped">true</bool></Properties></Item><Item class="Frame" referent="RBX60"><Properties><string name="Name">Buscador</string><UDim2 name="Position"><XS>0.0</XS><XO>12</XO><YS>0.0</YS><YO>54</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-24</XO><YS>0.0</YS><YO>22</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.20392156862745098</R><G>0.20392156862745098</G><B>0.20392156862745098</B></Color3><float name="BackgroundTransparency">0.1</float></Properties><Item class="UICorner" referent="RBX61"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>11</O></UDim></Properties></Item><Item class="UIStroke" referent="RBX62"><Properties><string name="Name">UIStroke</string><Color3 name="Color"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><float name="Thickness">1.0</float><float name="Transparency">0.45</float></Properties></Item><Item class="ImageLabel" referent="RBX63"><Properties><string name="Name">IconoLupa</string><UDim2 name="Position"><XS>0.0</XS><XO>8</XO><YS>0.0</YS><YO>4</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>14</XO><YS>0.0</YS><YO>14</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><float name="BackgroundTransparency">1.0</float><token name="ScaleType">3</token></Properties></Item><Item class="TextBox" referent="RBX64"><Properties><string name="Name">BuscarBox</string><UDim2 name="Position"><XS>0.0</XS><XO>28</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-34</XO><YS>1.0</YS><YO>0</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text"></string><string name="PlaceholderText">Buscar Cancion...</string><Color3 name="PlaceholderColor3"><R>0.6666666666666666</R><G>0.6666666666666666</G><B>0.6666666666666666</B></Color3><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><float name="TextSize">11.0</float><token name="Font">18</token><token name="TextXAlignment">2</token><bool name="ClearTextOnFocus">false</bool></Properties></Item></Item><Item class="ScrollingFrame" referent="RBX65"><Properties><string name="Name">Lista</string><UDim2 name="Position"><XS>0.0</XS><XO>8</XO><YS>0.0</YS><YO>82</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-16</XO><YS>0.0</YS><YO>78</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><int name="ScrollBarThickness">3</int><Color3 name="ScrollBarImageColor3"><R>0.5882352941176471</R><G>0.5882352941176471</G><B>0.5882352941176471</B></Color3><token name="AutomaticCanvasSize">2</token><UDim2 name="CanvasSize"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>0</YO></UDim2><token name="ScrollingDirection">2</token></Properties><Item class="UIListLayout" referent="RBX66"><Properties><string name="Name">UIListLayout</string><UDim name="Padding"><S>0.0</S><O>3</O></UDim><token name="SortOrder">2</token><token name="FillDirection">1</token></Properties></Item><Item class="TextButton" referent="RBX67"><Properties><string name="Name">Plantilla</string><UDim2 name="Position"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-6</XO><YS>0.0</YS><YO>32</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><float name="BackgroundTransparency">0.92</float><string name="Text"></string><float name="TextSize">12.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">19</token><bool name="AutoButtonColor">true</bool><bool name="Visible">false</bool></Properties><Item class="UICorner" referent="RBX68"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>6</O></UDim></Properties></Item><Item class="TextLabel" referent="RBX69"><Properties><string name="Name">Titulo</string><UDim2 name="Position"><XS>0.0</XS><XO>8</XO><YS>0.0</YS><YO>2</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-112</XO><YS>0.0</YS><YO>16</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">Song Name</string><float name="TextSize">12.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">19</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token><token name="TextTruncate">1</token></Properties></Item><Item class="TextLabel" referent="RBX70"><Properties><string name="Name">Artista</string><UDim2 name="Position"><XS>0.0</XS><XO>8</XO><YS>0.0</YS><YO>17</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-112</XO><YS>0.0</YS><YO>12</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">Artist</string><float name="TextSize">10.0</float><Color3 name="TextColor3"><R>0.7058823529411765</R><G>0.7058823529411765</G><B>0.7058823529411765</B></Color3><token name="Font">18</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token><token name="TextTruncate">1</token></Properties></Item><Item class="TextLabel" referent="RBX71"><Properties><string name="Name">IdTexto</string><UDim2 name="Position"><XS>1.0</XS><XO>-106</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>78</XO><YS>1.0</YS><YO>0</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">0</string><float name="TextSize">9.0</float><Color3 name="TextColor3"><R>0.7058823529411765</R><G>0.7058823529411765</G><B>0.7058823529411765</B></Color3><token name="Font">18</token><token name="TextXAlignment">1</token><token name="TextYAlignment">1</token></Properties></Item><Item class="TextButton" referent="RBX72"><Properties><string name="Name">BtnCorazon</string><UDim2 name="Position"><XS>1.0</XS><XO>-26</XO><YS>0.0</YS><YO>5</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>22</XO><YS>0.0</YS><YO>22</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><float name="BackgroundTransparency">1.0</float><string name="Text">♥</string><float name="TextSize">18.0</float><Color3 name="TextColor3"><R>0.47058823529411764</R><G>0.47058823529411764</G><B>0.47058823529411764</B></Color3><token name="Font">4</token><bool name="AutoButtonColor">false</bool></Properties></Item></Item><Item class="TextLabel" referent="RBX73"><Properties><string name="Name">Vacio</string><UDim2 name="Position"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-6</XO><YS>0.0</YS><YO>30</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">No hay canciones aqui todavia</string><float name="TextSize">11.0</float><Color3 name="TextColor3"><R>0.7058823529411765</R><G>0.7058823529411765</G><B>0.7058823529411765</B></Color3><token name="Font">18</token><token name="TextXAlignment">2</token><token name="TextYAlignment">1</token><bool name="Visible">false</bool><int name="LayoutOrder">0</int></Properties></Item></Item><Item class="TextBox" referent="RBX74"><Properties><string name="Name">CajaId</string><UDim2 name="Position"><XS>0.0</XS><XO>12</XO><YS>0.0</YS><YO>166</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>192</XO><YS>0.0</YS><YO>22</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.25098039215686274</R><G>0.25098039215686274</G><B>0.25098039215686274</B></Color3><float name="BackgroundTransparency">0.1</float><string name="Text"></string><string name="PlaceholderText">ID DE CANCIÓN</string><Color3 name="PlaceholderColor3"><R>0.6470588235294118</R><G>0.6470588235294118</G><B>0.6470588235294118</B></Color3><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><float name="TextSize">11.0</float><token name="Font">18</token><bool name="ClearTextOnFocus">true</bool></Properties><Item class="UICorner" referent="RBX75"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>11</O></UDim></Properties></Item></Item><Item class="ImageButton" referent="RBX76"><Properties><string name="Name">BtnReproducir</string><UDim2 name="Position"><XS>0.0</XS><XO>212</XO><YS>0.0</YS><YO>163</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>28</XO><YS>0.0</YS><YO>28</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><float name="BackgroundTransparency">0.0</float><token name="ScaleType">3</token></Properties><Item class="UICorner" referent="RBX77"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>14</O></UDim></Properties></Item><Item class="TextLabel" referent="RBX78"><Properties><string name="Name">IconoTexto</string><UDim2 name="Position"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>0</XO><YS>1.0</YS><YO>0</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">▶</string><float name="TextSize">14.0</float><Color3 name="TextColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><token name="Font">4</token><token name="TextXAlignment">2</token><token name="TextYAlignment">1</token></Properties></Item></Item></Item><Item class="Frame" referent="RBX79"><Properties><string name="Name">Fila</string><UDim2 name="Position"><XS>0.0</XS><XO>396</XO><YS>0.0</YS><YO>16</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>162</XO><YS>0.0</YS><YO>193</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.0784313725490196</R><G>0.0784313725490196</G><B>0.0784313725490196</B></Color3><float name="BackgroundTransparency">0.0</float></Properties><Item class="UICorner" referent="RBX80"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>8</O></UDim></Properties></Item><Item class="TextLabel" referent="RBX81"><Properties><string name="Name">Titulo</string><UDim2 name="Position"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>6</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>0</XO><YS>0.0</YS><YO>16</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">FILA DE REPRODUCCIÓN</string><float name="TextSize">10.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">18</token><token name="TextXAlignment">2</token><token name="TextYAlignment">1</token></Properties></Item><Item class="Frame" referent="RBX82"><Properties><string name="Name">Linea</string><UDim2 name="Position"><XS>0.1</XS><XO>0</XO><YS>0.0</YS><YO>24</YO></UDim2><UDim2 name="Size"><XS>0.8</XS><XO>0</XO><YS>0.0</YS><YO>2</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.11764705882352941</R><G>0.8431372549019608</G><B>0.3764705882352941</B></Color3><float name="BackgroundTransparency">0.0</float></Properties></Item><Item class="Frame" referent="RBX83"><Properties><string name="Name">Encabezados</string><UDim2 name="Position"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>30</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>0</XO><YS>0.0</YS><YO>14</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><float name="BackgroundTransparency">1.0</float></Properties><Item class="TextLabel" referent="RBX84"><Properties><string name="Name">Posicion</string><UDim2 name="Position"><XS>0.0</XS><XO>4</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>42</XO><YS>1.0</YS><YO>0</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">POSICIÓN</string><float name="TextSize">8.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">18</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token></Properties></Item><Item class="TextLabel" referent="RBX85"><Properties><string name="Name">Nombre</string><UDim2 name="Position"><XS>0.5</XS><XO>-20</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>40</XO><YS>1.0</YS><YO>0</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">NAME</string><float name="TextSize">10.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">18</token><token name="TextXAlignment">2</token><token name="TextYAlignment">1</token></Properties></Item><Item class="TextLabel" referent="RBX86"><Properties><string name="Name">Duracion</string><UDim2 name="Position"><XS>1.0</XS><XO>-46</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>42</XO><YS>1.0</YS><YO>0</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">DURACIÓN</string><float name="TextSize">8.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">18</token><token name="TextXAlignment">1</token><token name="TextYAlignment">1</token></Properties></Item></Item><Item class="ScrollingFrame" referent="RBX87"><Properties><string name="Name">ListaFila</string><UDim2 name="Position"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>48</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>0</XO><YS>1.0</YS><YO>-52</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><int name="ScrollBarThickness">2</int><Color3 name="ScrollBarImageColor3"><R>0.5882352941176471</R><G>0.5882352941176471</G><B>0.5882352941176471</B></Color3><token name="AutomaticCanvasSize">2</token><UDim2 name="CanvasSize"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>0</YO></UDim2><token name="ScrollingDirection">2</token></Properties><Item class="UIListLayout" referent="RBX88"><Properties><string name="Name">UIListLayout</string><UDim name="Padding"><S>0.0</S><O>2</O></UDim><token name="SortOrder">2</token><token name="FillDirection">1</token></Properties></Item><Item class="Frame" referent="RBX89"><Properties><string name="Name">Plantilla</string><UDim2 name="Position"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-4</XO><YS>0.0</YS><YO>34</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><float name="BackgroundTransparency">0.94</float><bool name="Visible">false</bool></Properties><Item class="UICorner" referent="RBX90"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>6</O></UDim></Properties></Item><Item class="TextLabel" referent="RBX91"><Properties><string name="Name">Posicion</string><UDim2 name="Position"><XS>0.0</XS><XO>4</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>20</XO><YS>1.0</YS><YO>0</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">#1</string><float name="TextSize">10.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">18</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token></Properties></Item><Item class="ImageLabel" referent="RBX92"><Properties><string name="Name">Avatar</string><UDim2 name="Position"><XS>0.0</XS><XO>26</XO><YS>0.0</YS><YO>4</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>26</XO><YS>0.0</YS><YO>26</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.27450980392156865</R><G>0.27450980392156865</G><B>0.27450980392156865</B></Color3><float name="BackgroundTransparency">0.0</float><token name="ScaleType">3</token></Properties><Item class="UICorner" referent="RBX93"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>13</O></UDim></Properties></Item></Item><Item class="TextLabel" referent="RBX94"><Properties><string name="Name">Agrego</string><UDim2 name="Position"><XS>0.0</XS><XO>58</XO><YS>0.0</YS><YO>3</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-96</XO><YS>0.0</YS><YO>14</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">Nombre agregó</string><float name="TextSize">9.0</float><Color3 name="TextColor3"><R>0.7058823529411765</R><G>0.7058823529411765</G><B>0.7058823529411765</B></Color3><token name="Font">18</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token><token name="TextTruncate">1</token></Properties></Item><Item class="TextLabel" referent="RBX95"><Properties><string name="Name">Nombre</string><UDim2 name="Position"><XS>0.0</XS><XO>58</XO><YS>0.0</YS><YO>17</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>-96</XO><YS>0.0</YS><YO>14</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">Name</string><float name="TextSize">10.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">19</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token><token name="TextTruncate">1</token></Properties></Item><Item class="TextLabel" referent="RBX96"><Properties><string name="Name">Duracion</string><UDim2 name="Position"><XS>1.0</XS><XO>-38</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>34</XO><YS>1.0</YS><YO>0</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">00:00</string><float name="TextSize">9.0</float><Color3 name="TextColor3"><R>0.7058823529411765</R><G>0.7058823529411765</G><B>0.7058823529411765</B></Color3><token name="Font">18</token><token name="TextXAlignment">1</token><token name="TextYAlignment">1</token></Properties></Item></Item></Item></Item><Item class="Frame" referent="RBX97"><Properties><string name="Name">PlayingSong</string><UDim2 name="Position"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>208</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>0</XO><YS>0.0</YS><YO>52</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><float name="BackgroundTransparency">1.0</float></Properties><Item class="ImageLabel" referent="RBX98"><Properties><string name="Name">Portada</string><UDim2 name="Position"><XS>0.0</XS><XO>9</XO><YS>0.0</YS><YO>2</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>42</XO><YS>0.0</YS><YO>42</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.17647058823529413</R><G>0.17647058823529413</G><B>0.17647058823529413</B></Color3><float name="BackgroundTransparency">0.0</float><token name="ScaleType">3</token></Properties><Item class="UICorner" referent="RBX99"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>6</O></UDim></Properties></Item></Item><Item class="TextLabel" referent="RBX100"><Properties><string name="Name">NombreCancion</string><UDim2 name="Position"><XS>0.0</XS><XO>62</XO><YS>0.0</YS><YO>8</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>150</XO><YS>0.0</YS><YO>16</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">Song Name</string><float name="TextSize">13.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">18</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token></Properties></Item><Item class="TextLabel" referent="RBX101"><Properties><string name="Name">Propietario</string><UDim2 name="Position"><XS>0.0</XS><XO>62</XO><YS>0.0</YS><YO>25</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>150</XO><YS>0.0</YS><YO>14</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">Song Owner</string><float name="TextSize">10.0</float><Color3 name="TextColor3"><R>0.7058823529411765</R><G>0.7058823529411765</G><B>0.7058823529411765</B></Color3><token name="Font">18</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token></Properties></Item><Item class="TextButton" referent="RBX102"><Properties><string name="Name">BtnSaltar</string><UDim2 name="Position"><XS>0.0</XS><XO>222</XO><YS>0.0</YS><YO>3</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>89</XO><YS>0.0</YS><YO>27</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.6862745098039216</R><G>0.6862745098039216</G><B>0.6862745098039216</B></Color3><float name="BackgroundTransparency">0.0</float><string name="Text">SKIP 0/1</string><float name="TextSize">12.0</float><Color3 name="TextColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><token name="Font">19</token><bool name="AutoButtonColor">true</bool></Properties><Item class="UICorner" referent="RBX103"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>14</O></UDim></Properties></Item></Item><Item class="ImageButton" referent="RBX104"><Properties><string name="Name">BtnCorazonActual</string><UDim2 name="Position"><XS>0.0</XS><XO>345</XO><YS>0.0</YS><YO>3</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>24</XO><YS>0.0</YS><YO>24</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><float name="BackgroundTransparency">1.0</float><token name="ScaleType">3</token></Properties><Item class="TextLabel" referent="RBX105"><Properties><string name="Name">IconoTexto</string><UDim2 name="Position"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>0</XO><YS>1.0</YS><YO>0</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">♥</string><float name="TextSize">22.0</float><Color3 name="TextColor3"><R>0.47058823529411764</R><G>0.47058823529411764</G><B>0.47058823529411764</B></Color3><token name="Font">4</token><token name="TextXAlignment">2</token><token name="TextYAlignment">1</token></Properties></Item></Item><Item class="TextLabel" referent="RBX106"><Properties><string name="Name">IdTitulo</string><UDim2 name="Position"><XS>0.0</XS><XO>412</XO><YS>0.0</YS><YO>2</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>24</XO><YS>0.0</YS><YO>18</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">ID:</string><float name="TextSize">11.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">18</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token></Properties></Item><Item class="TextLabel" referent="RBX107"><Properties><string name="Name">IdValor</string><UDim2 name="Position"><XS>0.0</XS><XO>440</XO><YS>0.0</YS><YO>2</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>120</XO><YS>0.0</YS><YO>18</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">-</string><float name="TextSize">11.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">18</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token></Properties></Item><Item class="TextLabel" referent="RBX108"><Properties><string name="Name">TiempoActual</string><UDim2 name="Position"><XS>0.0</XS><XO>150</XO><YS>0.0</YS><YO>28</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>36</XO><YS>0.0</YS><YO>16</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">00:00</string><float name="TextSize">11.0</float><Color3 name="TextColor3"><R>0.7058823529411765</R><G>0.7058823529411765</G><B>0.7058823529411765</B></Color3><token name="Font">18</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token></Properties></Item><Item class="Frame" referent="RBX109"><Properties><string name="Name">Barra</string><UDim2 name="Position"><XS>0.0</XS><XO>189</XO><YS>0.0</YS><YO>35</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>159</XO><YS>0.0</YS><YO>3</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.27450980392156865</R><G>0.27450980392156865</G><B>0.27450980392156865</B></Color3><float name="BackgroundTransparency">0.0</float></Properties><Item class="UICorner" referent="RBX110"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>2</O></UDim></Properties></Item><Item class="Frame" referent="RBX111"><Properties><string name="Name">Relleno</string><UDim2 name="Position"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>0</XO><YS>1.0</YS><YO>0</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><float name="BackgroundTransparency">0.0</float></Properties><Item class="UICorner" referent="RBX112"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>2</O></UDim></Properties></Item></Item></Item><Item class="TextLabel" referent="RBX113"><Properties><string name="Name">TiempoTotal</string><UDim2 name="Position"><XS>0.0</XS><XO>359</XO><YS>0.0</YS><YO>28</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>36</XO><YS>0.0</YS><YO>16</YO></UDim2><int name="BorderSizePixel">0</int><float name="BackgroundTransparency">1.0</float><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><string name="Text">00:00</string><float name="TextSize">11.0</float><Color3 name="TextColor3"><R>0.7058823529411765</R><G>0.7058823529411765</G><B>0.7058823529411765</B></Color3><token name="Font">18</token><token name="TextXAlignment">0</token><token name="TextYAlignment">1</token></Properties></Item><Item class="ImageLabel" referent="RBX114"><Properties><string name="Name">IconoVolumen</string><UDim2 name="Position"><XS>0.0</XS><XO>399</XO><YS>0.0</YS><YO>29</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>14</XO><YS>0.0</YS><YO>14</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><float name="BackgroundTransparency">1.0</float><token name="ScaleType">3</token></Properties></Item><Item class="TextButton" referent="RBX115"><Properties><string name="Name">VolSlider</string><UDim2 name="Position"><XS>0.0</XS><XO>420</XO><YS>0.0</YS><YO>22</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>122</XO><YS>0.0</YS><YO>28</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.0</R><G>0.0</G><B>0.0</B></Color3><float name="BackgroundTransparency">1.0</float><string name="Text"></string><float name="TextSize">12.0</float><Color3 name="TextColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><token name="Font">19</token><bool name="AutoButtonColor">false</bool><int name="ZIndex">5</int></Properties><Item class="Frame" referent="RBX116"><Properties><string name="Name">Pista</string><UDim2 name="Position"><XS>0.0</XS><XO>0</XO><YS>0.5</YS><YO>-2</YO></UDim2><UDim2 name="Size"><XS>1.0</XS><XO>0</XO><YS>0.0</YS><YO>4</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.27450980392156865</R><G>0.27450980392156865</G><B>0.27450980392156865</B></Color3><float name="BackgroundTransparency">0.0</float></Properties><Item class="UICorner" referent="RBX117"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>2</O></UDim></Properties></Item><Item class="Frame" referent="RBX118"><Properties><string name="Name">Relleno</string><UDim2 name="Position"><XS>0.0</XS><XO>0</XO><YS>0.0</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>0.5</XS><XO>0</XO><YS>1.0</YS><YO>0</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>0.11764705882352941</R><G>0.8431372549019608</G><B>0.3764705882352941</B></Color3><float name="BackgroundTransparency">0.0</float></Properties><Item class="UICorner" referent="RBX119"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>2</O></UDim></Properties></Item></Item></Item><Item class="Frame" referent="RBX120"><Properties><string name="Name">Perilla</string><UDim2 name="Position"><XS>0.5</XS><XO>0</XO><YS>0.5</YS><YO>0</YO></UDim2><UDim2 name="Size"><XS>0.0</XS><XO>10</XO><YS>0.0</YS><YO>10</YO></UDim2><int name="BorderSizePixel">0</int><Color3 name="BackgroundColor3"><R>1.0</R><G>1.0</G><B>1.0</B></Color3><float name="BackgroundTransparency">0.0</float><Vector2 name="AnchorPoint"><X>0.5</X><Y>0.5</Y></Vector2></Properties><Item class="UICorner" referent="RBX121"><Properties><string name="Name">UICorner</string><UDim name="CornerRadius"><S>0.0</S><O>5</O></UDim></Properties></Item></Item></Item></Item></Item><Item class="LocalScript" referent="RBX122"><Properties><string name="Name">MusicClient</string><ProtectedString name="Source"><![CDATA[-- MusicClient: maneja la interfaz y reproduce la musica global (sincronizada con el servidor)
+-- Va dentro del ScreenGui. No necesitas tocar nada aqui.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+local UserInputService = game:GetService("UserInputService")
+
+local gui = script.Parent
+local Remotes = ReplicatedStorage:WaitForChild("MusicRemotes", 20)
+local MusicDataModule = ReplicatedStorage:WaitForChild("MusicData", 20)
+if not Remotes or not MusicDataModule then
+	warn("[Musica] Falta ReplicatedStorage > MusicRemotes o MusicData. Copialos del archivo rbxlx.")
+	return
+end
+local ActionEvent = Remotes:WaitForChild("MusicAction", 20)
+local StateEvent = Remotes:WaitForChild("MusicState", 20)
+local MusicData = require(MusicDataModule)
+local ContentProvider = game:GetService("ContentProvider")
+local myUserId = Players.LocalPlayer.UserId
+
+-- INTERFAZ
+local main = gui:WaitForChild("Frame1")
+local biblioteca = main:WaitForChild("Biblioteca")
+local btnMeGusta = biblioteca:WaitForChild("BtnMeGusta")
+local cantidadLikes = btnMeGusta:WaitForChild("Cantidad")
+local albumes = biblioteca:WaitForChild("Albumes")
+
+local catalogo = main:WaitForChild("Catalogo")
+local btnMenu = catalogo:WaitForChild("BtnMenu")
+local subtitulo = catalogo:WaitForChild("Subtitulo")
+local titulo = catalogo:WaitForChild("Titulo")
+local aviso = catalogo:WaitForChild("Aviso")
+local buscarBox = catalogo:WaitForChild("Buscador"):WaitForChild("BuscarBox")
+local lista = catalogo:WaitForChild("Lista")
+local plantillaCancion = lista:WaitForChild("Plantilla")
+local vacio = lista:WaitForChild("Vacio")
+local cajaId = catalogo:WaitForChild("CajaId")
+local btnReproducir = catalogo:WaitForChild("BtnReproducir")
+
+local fila = main:WaitForChild("Fila")
+local listaFila = fila:WaitForChild("ListaFila")
+local plantillaFila = listaFila:WaitForChild("Plantilla")
+
+local playing = main:WaitForChild("PlayingSong")
+local portada = playing:WaitForChild("Portada")
+local nombreCancion = playing:WaitForChild("NombreCancion")
+local propietario = playing:WaitForChild("Propietario")
+local btnSaltar = playing:WaitForChild("BtnSaltar")
+local btnCorazonActual = playing:WaitForChild("BtnCorazonActual")
+local idValor = playing:WaitForChild("IdValor")
+local tiempoActual = playing:WaitForChild("TiempoActual")
+local tiempoTotal = playing:WaitForChild("TiempoTotal")
+local relleno = playing:WaitForChild("Barra"):WaitForChild("Relleno")
+local volSlider = playing:WaitForChild("VolSlider")
+local volRelleno = volSlider:WaitForChild("Pista"):WaitForChild("Relleno")
+local volPerilla = volSlider:WaitForChild("Perilla")
+
+local GREEN = Color3.fromRGB(30, 215, 96)
+local GRAY = Color3.fromRGB(120, 120, 120)
+local BTN_NORMAL = Color3.fromRGB(40, 40, 40)
+local BTN_SELECTED = Color3.fromRGB(75, 55, 130)
+
+-- ESTADO
+local state = { Current = nil, Queue = {}, Votes = 0, Needed = 1 }
+local likes = {}       -- [id] = true
+local likesList = {}   -- { {Id, Name, Artist}, ... }
+local MAIN = MusicData.MainAlbum or "Principal"
+local view = { Mode = "album", Album = MAIN }
+local token = 0
+local noticeToken = 0
+
+-- SONIDO LOCAL (cada quien oye la musica global desde su propio cliente, sincronizada)
+-- AJUSTES 3D / REVERB (puedes cambiarlos)
+local MIN_DIST = 12      -- hasta esta distancia (studs) del bloque suena a todo volumen
+local MAX_DIST = 150     -- a esta distancia o mas ya no se oye
+local REVERB_DECAY = 2.2 -- cuanto dura el eco (segundos)
+local REVERB_WET = -8    -- cantidad de reverb de cerca (mas alto = mas reverb, max 10)
+local REVERB_DRY = -2    -- volumen del sonido directo
+
+-- El sonido se reproduce desde el bloque "BloqueMusica" del Workspace (muevelo donde quieras)
+local block = workspace:FindFirstChild("BloqueMusica")
+
+local sound = Instance.new("Sound")
+sound.Name = "MusicaGlobalLocal"
+sound.Volume = 0.5
+sound.Looped = false
+sound.RollOffMode = Enum.RollOffMode.InverseTapered
+sound.RollOffMinDistance = MIN_DIST
+sound.RollOffMaxDistance = MAX_DIST
+if block then
+	sound.Parent = block
+else
+	warn("[Musica] No encontre el bloque 'BloqueMusica' en Workspace, suena sin 3D hasta que exista")
+	sound.Parent = SoundService
+end
+
+local reverb = Instance.new("ReverbSoundEffect")
+reverb.DecayTime = REVERB_DECAY
+reverb.Density = 0.8
+reverb.Diffusion = 0.9
+reverb.DryLevel = REVERB_DRY
+reverb.WetLevel = REVERB_WET
+reverb.Parent = sound
+
+local eq = Instance.new("EqualizerSoundEffect")
+eq.LowGain = 0
+eq.MidGain = 0
+eq.HighGain = 0
+eq.Parent = sound
+
+-- Entre mas lejos del bloque: mas tapado (sin agudos) y con mas reverb
+-- (se actualiza poco y en pasos para que no se trabe el audio)
+task.spawn(function()
+	local lastHigh = 0
+	local lastWet = REVERB_WET
+	while true do
+		task.wait(0.5)
+		if sound.Parent == SoundService then
+			local found = workspace:FindFirstChild("BloqueMusica")
+			if found then
+				sound.Parent = found
+			end
+		end
+		local cam = workspace.CurrentCamera
+		local part = sound.Parent
+		if cam and part and part:IsA("BasePart") then
+			local d = (cam.CFrame.Position - part.Position).Magnitude
+			local t = math.clamp((d - MIN_DIST) / (MAX_DIST - MIN_DIST), 0, 1)
+			local high = math.floor(-30 * t / 3 + 0.5) * 3
+			local wet = math.floor((REVERB_WET + 5 * t) / 1 + 0.5)
+			if high ~= lastHigh then
+				lastHigh = high
+				eq.HighGain = high
+			end
+			if wet ~= lastWet then
+				lastWet = wet
+				reverb.WetLevel = wet
+			end
+		end
+	end
+end)
+
+local function fmt(t)
+	local n = math.max(0, math.floor(t or 0))
+	return string.format("%02d:%02d", math.floor(n / 60), n % 60)
+end
+
+local function setHeart(button, liked)
+	local glyph = button:FindFirstChild("IconoTexto")
+	if glyph then
+		if liked then
+			glyph.TextColor3 = GREEN
+		else
+			glyph.TextColor3 = GRAY
+		end
+	end
+	if button:IsA("TextButton") then
+		if liked then
+			button.TextColor3 = GREEN
+		else
+			button.TextColor3 = GRAY
+		end
+	end
+end
+
+local thumbCache = {}
+local function setAvatar(imageLabel, userId)
+	if not userId or userId <= 0 then
+		imageLabel.Image = ""
+		return
+	end
+	if thumbCache[userId] then
+		imageLabel.Image = thumbCache[userId]
+		return
+	end
+	task.spawn(function()
+		local ok, img = pcall(function()
+			return Players:GetUserThumbnailAsync(userId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
+		end)
+		if ok and img then
+			thumbCache[userId] = img
+			if imageLabel.Parent then
+				imageLabel.Image = img
+			end
+		end
+	end)
+end
+
+local function showNotice(text)
+	noticeToken = noticeToken + 1
+	local my = noticeToken
+	aviso.Text = tostring(text)
+	task.delay(3.5, function()
+		if my == noticeToken then
+			aviso.Text = ""
+		end
+	end)
+end
+
+-- CATALOGO
+local function getAlbumSongs(name)
+	if name == MAIN then
+		-- Principal = todas las canciones de todos los albumes
+		local all = {}
+		local seen = {}
+		for _, album in ipairs(MusicData.Albums) do
+			for _, s in ipairs(album.Songs) do
+				local id = tonumber(s.Id)
+				if id and not seen[id] then
+					seen[id] = true
+					table.insert(all, s)
+				end
+			end
+		end
+		return all
+	end
+	for _, album in ipairs(MusicData.Albums) do
+		if album.Name == name then
+			return album.Songs
+		end
+	end
+	return {}
+end
+
+local function getViewSongs()
+	local out = {}
+	if view.Mode == "likes" then
+		for _, s in ipairs(likesList) do
+			table.insert(out, { Name = s.Name, Artist = s.Artist, Id = s.Id })
+		end
+	elseif view.Mode == "album" then
+		for _, s in ipairs(getAlbumSongs(view.Album)) do
+			local nm = s.Name
+			if nm == nil or nm == "" then
+				nm = "Cargando..."
+			end
+			table.insert(out, { Name = nm, Artist = s.Artist or "", Id = tonumber(s.Id) })
+		end
+	else
+		local seen = {}
+		for _, album in ipairs(MusicData.Albums) do
+			for _, s in ipairs(album.Songs) do
+				local id = tonumber(s.Id)
+				if not seen[id] then
+					seen[id] = true
+					local nm = s.Name
+					if nm == nil or nm == "" then
+						nm = "Cargando..."
+					end
+					table.insert(out, { Name = nm, Artist = s.Artist or "", Id = id })
+				end
+			end
+		end
+	end
+	return out
+end
+
+local function toggleLike(song)
+	if not song or not song.Id then
+		return
+	end
+	if likes[song.Id] then
+		likes[song.Id] = nil
+		for i, s in ipairs(likesList) do
+			if s.Id == song.Id then
+				table.remove(likesList, i)
+				break
+			end
+		end
+	else
+		likes[song.Id] = true
+		table.insert(likesList, { Id = song.Id, Name = song.Name, Artist = song.Artist })
+	end
+	ActionEvent:FireServer("Like", song.Id, song.Name, song.Artist)
+end
+
+local renderList
+
+local function paintSelection()
+	for _, b in ipairs(albumes:GetChildren()) do
+		if b:IsA("TextButton") then
+			local nombre = b:FindFirstChild("Nombre")
+			if view.Mode == "album" and nombre and nombre.Text == view.Album then
+				b.BackgroundColor3 = BTN_SELECTED
+			else
+				b.BackgroundColor3 = BTN_NORMAL
+			end
+		end
+	end
+	if view.Mode == "likes" then
+		btnMeGusta.BackgroundColor3 = BTN_SELECTED
+	else
+		btnMeGusta.BackgroundColor3 = BTN_NORMAL
+	end
+end
+
+local function updateCurrentHeart()
+	if state.Current then
+		setHeart(btnCorazonActual, likes[state.Current.Id])
+	else
+		setHeart(btnCorazonActual, false)
+	end
+end
+
+renderList = function()
+	for _, child in ipairs(lista:GetChildren()) do
+		if child:IsA("GuiObject") and child ~= plantillaCancion and child ~= vacio then
+			child:Destroy()
+		end
+	end
+
+	if view.Mode == "likes" then
+		titulo.Text = "Tus me gusta"
+	elseif view.Mode == "album" then
+		titulo.Text = view.Album
+	else
+		titulo.Text = "CATALOG"
+	end
+
+	local query = string.lower(buscarBox.Text or "")
+	local count = 0
+	for _, song in ipairs(getViewSongs()) do
+		local hay = string.lower(tostring(song.Name) .. " " .. tostring(song.Artist) .. " " .. tostring(song.Id))
+		if query == "" or string.find(hay, query, 1, true) then
+			count = count + 1
+			local row = plantillaCancion:Clone()
+			row.Name = "Cancion_" .. tostring(song.Id)
+			row.Visible = true
+			row.LayoutOrder = count
+			row.Titulo.Text = tostring(song.Name)
+			row.Artista.Text = tostring(song.Artist)
+			row.IdTexto.Text = tostring(song.Id)
+			setHeart(row.BtnCorazon, likes[song.Id])
+			row.Activated:Connect(function()
+				ActionEvent:FireServer("Add", song.Id)
+			end)
+			row.BtnCorazon.Activated:Connect(function()
+				toggleLike(song)
+				setHeart(row.BtnCorazon, likes[song.Id])
+				cantidadLikes.Text = tostring(#likesList) .. " Canciones"
+				updateCurrentHeart()
+				if view.Mode == "likes" then
+					renderList()
+				end
+			end)
+			row.Parent = lista
+		end
+	end
+	vacio.Visible = (count == 0)
+	paintSelection()
+end
+
+-- FILA Y CANCION ACTUAL
+local function renderQueue()
+	for _, child in ipairs(listaFila:GetChildren()) do
+		if child:IsA("GuiObject") and child ~= plantillaFila then
+			child:Destroy()
+		end
+	end
+	for i, s in ipairs(state.Queue) do
+		local row = plantillaFila:Clone()
+		row.Name = "Fila_" .. tostring(i)
+		row.Visible = true
+		row.LayoutOrder = i
+		row.Posicion.Text = "#" .. tostring(i)
+		row.Agrego.Text = tostring(s.By) .. " agreg\u{f3}"
+		setAvatar(row.Avatar, s.ByUserId)
+		row.Nombre.Text = tostring(s.Name)
+		row.Duracion.Text = fmt(s.Duration)
+		row.Parent = listaFila
+	end
+end
+
+local function renderNow()
+	local c = state.Current
+	if c then
+		nombreCancion.Text = tostring(c.Name)
+		if c.ByUserId and c.ByUserId > 0 then
+			propietario.Text = "de: @" .. tostring(c.By)
+		else
+			propietario.Text = "Autom\u{e1}tica"
+		end
+		setAvatar(portada, c.ByUserId)
+		idValor.Text = tostring(c.Id)
+		tiempoTotal.Text = fmt(c.Duration)
+	else
+		nombreCancion.Text = "Nada sonando"
+		propietario.Text = "Agrega una cancion"
+		portada.Image = ""
+		idValor.Text = "-"
+		tiempoTotal.Text = "00:00"
+		tiempoActual.Text = "00:00"
+		relleno.Size = UDim2.new(0, 0, 1, 0)
+	end
+	btnSaltar.Text = string.format("SKIP %d/%d", state.Votes or 0, state.Needed or 1)
+	local voted = false
+	for _, uid in ipairs(state.Voters or {}) do
+		if uid == myUserId then
+			voted = true
+		end
+	end
+	if voted then
+		btnSaltar.BackgroundColor3 = Color3.fromRGB(120, 200, 140)
+	else
+		btnSaltar.BackgroundColor3 = Color3.fromRGB(175, 175, 175)
+	end
+	updateCurrentHeart()
+end
+
+-- REPRODUCIR
+local function startSong(c)
+	token = token + 1
+	local my = token
+	sound:Stop()
+	sound.SoundId = "rbxassetid://" .. tostring(c.Id)
+	pcall(function()
+		ContentProvider:PreloadAsync({ sound })
+	end)
+	local t0 = os.clock()
+	while (not sound.IsLoaded) and os.clock() - t0 < 15 and my == token do
+		task.wait(0.1)
+	end
+	if my ~= token or not sound.IsLoaded then
+		return
+	end
+	local pos = workspace:GetServerTimeNow() - c.StartTime
+	if pos < 0 then
+		task.wait(-pos)
+		if my ~= token then
+			return
+		end
+		pos = workspace:GetServerTimeNow() - c.StartTime
+	end
+	if pos < sound.TimeLength - 1 then
+		sound.TimePosition = math.max(pos, 0)
+		sound:Play()
+	end
+end
+
+-- Precarga las siguientes canciones de la fila para que no se trabe al cambiar
+local preloaded = {}
+local function preloadQueue()
+	for i = 1, math.min(2, #state.Queue) do
+		local id = state.Queue[i].Id
+		if not preloaded[id] then
+			preloaded[id] = true
+			task.spawn(function()
+				pcall(function()
+					ContentProvider:PreloadAsync({ "rbxassetid://" .. tostring(id) })
+				end)
+			end)
+		end
+	end
+end
+
+-- Mantiene a todos sincronizados: si se atraso o se paro, lo corrige
+task.spawn(function()
+	while true do
+		task.wait(1)
+		local cur = state.Current
+		if cur and sound.IsLoaded and sound.SoundId == "rbxassetid://" .. tostring(cur.Id) then
+			local expected = workspace:GetServerTimeNow() - cur.StartTime
+			if expected >= 0 and expected < sound.TimeLength - 1 then
+				if not sound.IsPlaying then
+					sound.TimePosition = expected
+					sound:Play()
+				elseif math.abs(sound.TimePosition - expected) > 3 then
+					sound.TimePosition = expected
+				end
+			end
+		end
+	end
+end)
+
+StateEvent.OnClientEvent:Connect(function(kind, data)
+	if kind == "State" then
+		local prev = state.Current
+		state = data
+		local c = state.Current
+		if c then
+			if (not prev) or prev.Id ~= c.Id or prev.StartTime ~= c.StartTime then
+				task.spawn(startSong, c)
+			end
+		else
+			token = token + 1
+			sound:Stop()
+		end
+		renderNow()
+		renderQueue()
+		preloadQueue()
+	elseif kind == "Likes" then
+		likes = {}
+		likesList = {}
+		for _, s in ipairs(data) do
+			likes[s.Id] = true
+			table.insert(likesList, { Id = s.Id, Name = s.Name, Artist = s.Artist })
+		end
+		cantidadLikes.Text = tostring(#likesList) .. " Canciones"
+		renderList()
+		updateCurrentHeart()
+	elseif kind == "Names" then
+		for _, n in ipairs(data) do
+			for _, album in ipairs(MusicData.Albums) do
+				for _, song in ipairs(album.Songs) do
+					if tonumber(song.Id) == n.Id then
+						song.Name = n.Name
+						song.Artist = n.Artist
+					end
+				end
+			end
+		end
+		renderList()
+	elseif kind == "Notice" then
+		showNotice(data)
+	end
+end)
+
+-- BARRA DE PROGRESO
+task.spawn(function()
+	while true do
+		task.wait(0.25)
+		local c = state.Current
+		if c and c.Duration and c.Duration > 0 then
+			local el = math.clamp(workspace:GetServerTimeNow() - c.StartTime, 0, c.Duration)
+			tiempoActual.Text = fmt(el)
+			relleno.Size = UDim2.new(el / c.Duration, 0, 1, 0)
+		end
+	end
+end)
+
+-- BOTONES
+for _, b in ipairs(albumes:GetChildren()) do
+	if b:IsA("TextButton") then
+		b.Activated:Connect(function()
+			local nombre = b:FindFirstChild("Nombre")
+			if nombre then
+				view = { Mode = "album", Album = nombre.Text }
+				renderList()
+			end
+		end)
+	end
+end
+
+btnMeGusta.Activated:Connect(function()
+	view = { Mode = "likes", Album = "" }
+	renderList()
+end)
+
+btnMenu.Activated:Connect(function()
+	view = { Mode = "album", Album = MAIN }
+	buscarBox.Text = ""
+	renderList()
+end)
+
+buscarBox:GetPropertyChangedSignal("Text"):Connect(function()
+	renderList()
+end)
+
+local function submitId()
+	local digits = string.gsub(cajaId.Text, "%D", "")
+	local id = tonumber(digits)
+	if id and id > 0 then
+		ActionEvent:FireServer("Add", id)
+		cajaId.Text = ""
+	else
+		showNotice("Escribe un ID valido")
+	end
+end
+
+btnReproducir.Activated:Connect(submitId)
+cajaId.FocusLost:Connect(function(enterPressed)
+	if enterPressed then
+		submitId()
+	end
+end)
+
+btnSaltar.Activated:Connect(function()
+	ActionEvent:FireServer("Skip")
+end)
+
+btnCorazonActual.Activated:Connect(function()
+	local c = state.Current
+	if c then
+		toggleLike({ Id = c.Id, Name = c.Name, Artist = c.Artist })
+		cantidadLikes.Text = tostring(#likesList) .. " Canciones"
+		updateCurrentHeart()
+		renderList()
+	end
+end)
+
+-- VOLUMEN
+local dragging = false
+
+local function setVolume(x)
+	local w = volSlider.AbsoluteSize.X
+	if w <= 0 then
+		return
+	end
+	local r = math.clamp((x - volSlider.AbsolutePosition.X) / w, 0, 1)
+	sound.Volume = r
+	volRelleno.Size = UDim2.new(r, 0, 1, 0)
+	volPerilla.Position = UDim2.new(r, 0, 0.5, 0)
+end
+
+volSlider.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		setVolume(input.Position.X)
+	end
+end)
+
+volSlider.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		setVolume(input.Position.X)
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		setVolume(input.Position.X)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = false
+	end
+end)
+
+-- INICIO
+volRelleno.Size = UDim2.new(sound.Volume, 0, 1, 0)
+volPerilla.Position = UDim2.new(sound.Volume, 0, 0.5, 0)
+cantidadLikes.Text = "0 Canciones"
+renderNow()
+renderQueue()
+renderList()
+ActionEvent:FireServer("RequestState")
+]]></ProtectedString></Properties></Item></Item></Item>
+<Item class="SoundService" referent="RBX123"><Properties><string name="Name">SoundService</string></Properties></Item>
+</roblox>
